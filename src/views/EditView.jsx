@@ -8,7 +8,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { cloneDashboardData } from "../data/dashboardData.js";
+import { cloneDashboardData, synchronizeChannel } from "../data/dashboardData.js";
 
 const SECTIONS = [
   { id: "summary", label: "Ringkasan", Icon: Gauge },
@@ -49,7 +49,7 @@ export function EditView({ data, activeChannel, onSave, onCancel, onReset }) {
       ...current,
       channels: {
         ...current.channels,
-        [activeChannel]: update(current.channels[activeChannel]),
+        [activeChannel]: synchronizeChannel(update(current.channels[activeChannel])),
       },
     }));
   }
@@ -150,11 +150,11 @@ export function EditView({ data, activeChannel, onSave, onCancel, onReset }) {
                 <Field label="Produk aktif">
                   <input type="number" min="0" max="999" value={channel.summary.active} onChange={(event) => updateSummary("active", clampNumber(event.target.value, 999))} />
                 </Field>
-                <Field label="Siap digunakan">
-                  <input type="number" min="0" max="999" value={channel.summary.ready} onChange={(event) => updateSummary("ready", clampNumber(event.target.value, 999))} />
+                <Field label="Siap digunakan" hint="Dihitung otomatis dari produk tahap Live.">
+                  <input type="number" value={channel.summary.ready} readOnly />
                 </Field>
-                <Field label="Dalam pengembangan">
-                  <input type="number" min="0" max="999" value={channel.summary.development} onChange={(event) => updateSummary("development", clampNumber(event.target.value, 999))} />
+                <Field label="Dalam pengembangan" hint="Jumlah produk yang belum mencapai tahap Live.">
+                  <input type="number" value={channel.summary.development} readOnly />
                 </Field>
                 <Field label="Progress keseluruhan" hint="Nilai 0–100%">
                   <div className="number-suffix"><input aria-label="Progress keseluruhan" type="number" min="0" max="100" value={channel.summary.overallProgress} onChange={(event) => updateSummary("overallProgress", clampNumber(event.target.value))} /><span>%</span></div>
@@ -195,9 +195,9 @@ export function EditView({ data, activeChannel, onSave, onCancel, onReset }) {
                     <option>Analisis</option><option>Development</option><option>Testing</option><option>UAT</option><option>Live</option>
                   </select>
                 </Field>
-                <Field label="Status kondisi">
-                  <select value={selectedProduct.status} onChange={(event) => updateProduct("status", event.target.value)}>
-                    <option>On Track</option><option>Perlu Perhatian</option><option>Terlambat</option><option>Siap Digunakan</option>
+                <Field label="Status kondisi" hint="Tahap Live otomatis berstatus Siap Digunakan.">
+                  <select value={selectedProduct.status} disabled={selectedProduct.stage === "Live"} onChange={(event) => updateProduct("status", event.target.value)}>
+                    {selectedProduct.stage === "Live" ? <option>Siap Digunakan</option> : <><option>On Track</option><option>Perlu Perhatian</option><option>Terlambat</option></>}
                   </select>
                 </Field>
               </div>

@@ -25,7 +25,7 @@ describe("project web dashboard", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "Dashboard Project Web" })).toBeInTheDocument();
-    expect(screen.getByText("2 produk siap digunakan, 7 masih dalam pengembangan")).toBeInTheDocument();
+    expect(screen.getByText("1 produk siap digunakan, 8 masih dalam pengembangan")).toBeInTheDocument();
 
     const activeMetric = screen.getByText("Produk Aktif").closest("[data-metric-card]");
     expect(within(activeMetric).getByText("9")).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe("project web dashboard", () => {
     await user.type(headline, "Headline sementara");
     await user.click(screen.getByRole("button", { name: "Batal" }));
 
-    expect(screen.getByText("2 produk siap digunakan, 7 masih dalam pengembangan")).toBeInTheDocument();
+    expect(screen.getByText("1 produk siap digunakan, 8 masih dalam pengembangan")).toBeInTheDocument();
     expect(screen.queryByText("Headline sementara")).not.toBeInTheDocument();
   });
 

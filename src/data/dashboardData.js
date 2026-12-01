@@ -16,10 +16,10 @@ export const DEFAULT_DASHBOARD_DATA = {
       label: "Internal",
       summary: {
         active: 9,
-        ready: 2,
-        development: 7,
+        ready: 1,
+        development: 8,
         overallProgress: 46,
-        headline: "2 produk siap digunakan, 7 masih dalam pengembangan",
+        headline: "1 produk siap digunakan, 8 masih dalam pengembangan",
         alert: "Kebakaran memerlukan percepatan.",
       },
       products: [
@@ -246,6 +246,37 @@ export function cloneDashboardData(data) {
   return JSON.parse(JSON.stringify(data));
 }
 
+export function synchronizeChannel(channel) {
+  const products = channel.products.map((product) => {
+    const status = product.stage === "Live"
+      ? "Siap Digunakan"
+      : product.status === "Siap Digunakan"
+        ? "On Track"
+        : product.status;
+    return status === product.status ? product : { ...product, status };
+  });
+  const ready = products.filter((product) => product.stage === "Live").length;
+  const development = products.length - ready;
+  const summaryHeadline = /^\d+\s+produk siap digunakan,\s*\d+\s+masih dalam pengembangan$/i;
+  const headline = summaryHeadline.test(channel.summary.headline)
+    ? `${ready} produk siap digunakan, ${development} masih dalam pengembangan`
+    : channel.summary.headline;
+
+  return {
+    ...channel,
+    products,
+    summary: { ...channel.summary, ready, development, headline },
+  };
+}
+
+function synchronizeDashboardData(data) {
+  const snapshot = cloneDashboardData(data);
+  for (const id of Object.keys(snapshot.channels)) {
+    snapshot.channels[id] = synchronizeChannel(snapshot.channels[id]);
+  }
+  return snapshot;
+}
+
 function isValidDashboardData(value) {
   return Boolean(
     value &&
@@ -259,18 +290,18 @@ function isValidDashboardData(value) {
 export function loadDashboardData(storage = globalThis.localStorage) {
   try {
     const raw = storage?.getItem(DASHBOARD_STORAGE_KEY);
-    if (!raw) return cloneDashboardData(DEFAULT_DASHBOARD_DATA);
+    if (!raw) return synchronizeDashboardData(DEFAULT_DASHBOARD_DATA);
     const parsed = JSON.parse(raw);
     return isValidDashboardData(parsed)
-      ? cloneDashboardData(parsed)
-      : cloneDashboardData(DEFAULT_DASHBOARD_DATA);
+      ? synchronizeDashboardData(parsed)
+      : synchronizeDashboardData(DEFAULT_DASHBOARD_DATA);
   } catch {
-    return cloneDashboardData(DEFAULT_DASHBOARD_DATA);
+    return synchronizeDashboardData(DEFAULT_DASHBOARD_DATA);
   }
 }
 
 export function saveDashboardData(storage = globalThis.localStorage, data) {
-  const snapshot = cloneDashboardData(data);
+  const snapshot = synchronizeDashboardData(data);
   storage?.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify(snapshot));
   return snapshot;
 }
